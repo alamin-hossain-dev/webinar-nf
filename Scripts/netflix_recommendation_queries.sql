@@ -23,7 +23,7 @@ WITH target_content AS (
         director,
         cast
     FROM netflix_titles
-    WHERE title = @input_title
+    WHERE title COLLATE utf8mb4_unicode_ci = @input_title COLLATE utf8mb4_unicode_ci
     LIMIT 1
 ),
 similarity_scores AS (
@@ -39,19 +39,19 @@ similarity_scores AS (
         (
             -- Genre match (30 points)
             CASE
-                WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) = tc.primary_genre THEN 30
-                WHEN nt.listed_in LIKE CONCAT('%', tc.primary_genre, '%') THEN 20
-                WHEN tc.listed_in LIKE CONCAT('%', TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)), '%') THEN 15
+                WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = tc.primary_genre COLLATE utf8mb4_unicode_ci THEN 30
+                WHEN nt.listed_in COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', tc.primary_genre COLLATE utf8mb4_unicode_ci, '%') THEN 20
+                WHEN tc.listed_in COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci, '%') THEN 15
                 ELSE 0
             END +
             -- Type match (20 points)
-            CASE WHEN nt.type = tc.type THEN 20 ELSE 0 END +
+            CASE WHEN nt.type COLLATE utf8mb4_unicode_ci = tc.type COLLATE utf8mb4_unicode_ci THEN 20 ELSE 0 END +
             -- Rating match (15 points)
             CASE
-                WHEN nt.rating = tc.rating THEN 15
-                WHEN nt.rating IN ('TV-MA', 'R') AND tc.rating IN ('TV-MA', 'R') THEN 10
-                WHEN nt.rating IN ('TV-14', 'PG-13') AND tc.rating IN ('TV-14', 'PG-13') THEN 10
-                WHEN nt.rating IN ('TV-Y', 'G', 'PG') AND tc.rating IN ('TV-Y', 'G', 'PG') THEN 10
+                WHEN nt.rating COLLATE utf8mb4_unicode_ci = tc.rating COLLATE utf8mb4_unicode_ci THEN 15
+                WHEN nt.rating COLLATE utf8mb4_unicode_ci IN ('TV-MA', 'R') AND tc.rating COLLATE utf8mb4_unicode_ci IN ('TV-MA', 'R') THEN 10
+                WHEN nt.rating COLLATE utf8mb4_unicode_ci IN ('TV-14', 'PG-13') AND tc.rating COLLATE utf8mb4_unicode_ci IN ('TV-14', 'PG-13') THEN 10
+                WHEN nt.rating COLLATE utf8mb4_unicode_ci IN ('TV-Y', 'G', 'PG') AND tc.rating COLLATE utf8mb4_unicode_ci IN ('TV-Y', 'G', 'PG') THEN 10
                 ELSE 0
             END +
             -- Release year proximity (15 points)
@@ -63,24 +63,24 @@ similarity_scores AS (
             END +
             -- Country match (10 points)
             CASE
-                WHEN TRIM(SUBSTRING_INDEX(nt.country, ',', 1)) = tc.primary_country THEN 10
-                WHEN nt.country LIKE CONCAT('%', tc.primary_country, '%') THEN 7
-                WHEN tc.country LIKE CONCAT('%', TRIM(SUBSTRING_INDEX(nt.country, ',', 1)), '%') THEN 5
+                WHEN TRIM(SUBSTRING_INDEX(nt.country, ',', 1)) COLLATE utf8mb4_unicode_ci = tc.primary_country COLLATE utf8mb4_unicode_ci THEN 10
+                WHEN nt.country COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', tc.primary_country COLLATE utf8mb4_unicode_ci, '%') THEN 7
+                WHEN tc.country COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', TRIM(SUBSTRING_INDEX(nt.country, ',', 1)) COLLATE utf8mb4_unicode_ci, '%') THEN 5
                 ELSE 0
             END +
             -- Director overlap (10 points)
             CASE
                 WHEN nt.director IS NOT NULL AND tc.director IS NOT NULL
-                     AND nt.director = tc.director THEN 10
+                     AND nt.director COLLATE utf8mb4_unicode_ci = tc.director COLLATE utf8mb4_unicode_ci THEN 10
                 WHEN nt.director IS NOT NULL AND tc.director IS NOT NULL
-                     AND (nt.director LIKE CONCAT('%', SUBSTRING_INDEX(tc.director, ',', 1), '%')
-                          OR tc.director LIKE CONCAT('%', SUBSTRING_INDEX(nt.director, ',', 1), '%')) THEN 7
+                     AND (nt.director COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', SUBSTRING_INDEX(tc.director, ',', 1) COLLATE utf8mb4_unicode_ci, '%')
+                          OR tc.director COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', SUBSTRING_INDEX(nt.director, ',', 1) COLLATE utf8mb4_unicode_ci, '%')) THEN 7
                 ELSE 0
             END
         ) as similarity_score
     FROM netflix_titles nt
     CROSS JOIN target_content tc
-    WHERE nt.title != tc.title  -- Exclude the input title itself
+    WHERE nt.title COLLATE utf8mb4_unicode_ci != tc.title COLLATE utf8mb4_unicode_ci  -- Exclude the input title itself
 )
 SELECT
     title,
@@ -116,11 +116,11 @@ SELECT
     'Genre-based recommendation' as recommendation_type
 FROM netflix_titles nt1
 JOIN netflix_titles nt2 ON (
-    TRIM(SUBSTRING_INDEX(nt1.listed_in, ',', 1)) = TRIM(SUBSTRING_INDEX(nt2.listed_in, ',', 1))
-    AND nt1.type = nt2.type
-    AND nt1.title != nt2.title
+    TRIM(SUBSTRING_INDEX(nt1.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = TRIM(SUBSTRING_INDEX(nt2.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci
+    AND nt1.type COLLATE utf8mb4_unicode_ci = nt2.type COLLATE utf8mb4_unicode_ci
+    AND nt1.title COLLATE utf8mb4_unicode_ci != nt2.title COLLATE utf8mb4_unicode_ci
 )
-WHERE nt1.title = @input_title_simple
+WHERE nt1.title COLLATE utf8mb4_unicode_ci = @input_title_simple COLLATE utf8mb4_unicode_ci
 ORDER BY
     ABS(nt2.release_year - nt1.release_year),
     nt2.release_year DESC
@@ -156,7 +156,7 @@ WITH target_attributes AS (
             ELSE NULL
         END as genre3
     FROM netflix_titles
-    WHERE title = @target_title
+    WHERE title COLLATE utf8mb4_unicode_ci = @target_title COLLATE utf8mb4_unicode_ci
 ),
 recommendations AS (
     SELECT
@@ -168,33 +168,33 @@ recommendations AS (
         -- Advanced similarity calculation
         (
             -- Primary genre exact match (25 points)
-            CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) = ta.genre1 THEN 25 ELSE 0 END +
+            CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = ta.genre1 COLLATE utf8mb4_unicode_ci THEN 25 ELSE 0 END +
             -- Secondary genre matches (15 points each)
-            CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) = ta.genre2 THEN 15 ELSE 0 END +
-            CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) = ta.genre3 THEN 15 ELSE 0 END +
+            CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = ta.genre2 COLLATE utf8mb4_unicode_ci THEN 15 ELSE 0 END +
+            CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = ta.genre3 COLLATE utf8mb4_unicode_ci THEN 15 ELSE 0 END +
             -- Genre overlap in full list (10 points)
-            CASE WHEN nt.listed_in LIKE CONCAT('%', ta.genre1, '%') AND nt.listed_in != ta.listed_in THEN 10 ELSE 0 END +
+            CASE WHEN nt.listed_in COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', ta.genre1 COLLATE utf8mb4_unicode_ci, '%') AND nt.listed_in COLLATE utf8mb4_unicode_ci != ta.listed_in COLLATE utf8mb4_unicode_ci THEN 10 ELSE 0 END +
             -- Type match (20 points)
-            CASE WHEN nt.type = ta.type THEN 20 ELSE 0 END +
+            CASE WHEN nt.type COLLATE utf8mb4_unicode_ci = ta.type COLLATE utf8mb4_unicode_ci THEN 20 ELSE 0 END +
             -- Rating compatibility (15 points)
             CASE
-                WHEN nt.rating = ta.rating THEN 15
-                WHEN (nt.rating IN ('TV-MA', 'R') AND ta.rating IN ('TV-MA', 'R')) THEN 12
-                WHEN (nt.rating IN ('TV-14', 'PG-13') AND ta.rating IN ('TV-14', 'PG-13')) THEN 10
+                WHEN nt.rating COLLATE utf8mb4_unicode_ci = ta.rating COLLATE utf8mb4_unicode_ci THEN 15
+                WHEN (nt.rating COLLATE utf8mb4_unicode_ci IN ('TV-MA', 'R') AND ta.rating COLLATE utf8mb4_unicode_ci IN ('TV-MA', 'R')) THEN 12
+                WHEN (nt.rating COLLATE utf8mb4_unicode_ci IN ('TV-14', 'PG-13') AND ta.rating COLLATE utf8mb4_unicode_ci IN ('TV-14', 'PG-13')) THEN 10
                 ELSE 0
             END +
             -- Release year proximity (10 points max)
             GREATEST(0, 10 - ABS(nt.release_year - ta.release_year)) +
             -- Country similarity (5 points)
             CASE
-                WHEN nt.country = ta.country THEN 5
-                WHEN nt.country LIKE CONCAT('%', SUBSTRING_INDEX(ta.country, ',', 1), '%') THEN 3
+                WHEN nt.country COLLATE utf8mb4_unicode_ci = ta.country COLLATE utf8mb4_unicode_ci THEN 5
+                WHEN nt.country COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', SUBSTRING_INDEX(ta.country, ',', 1) COLLATE utf8mb4_unicode_ci, '%') THEN 3
                 ELSE 0
             END
         ) as total_score
     FROM netflix_titles nt
     CROSS JOIN target_attributes ta
-    WHERE nt.title != ta.title
+    WHERE nt.title COLLATE utf8mb4_unicode_ci != ta.title COLLATE utf8mb4_unicode_ci
 )
 SELECT
     title,
@@ -222,7 +222,7 @@ BEGIN
     END;
 
     -- Check if title exists
-    IF NOT EXISTS(SELECT 1 FROM netflix_titles WHERE title = input_title) THEN
+    IF NOT EXISTS(SELECT 1 FROM netflix_titles WHERE title COLLATE utf8mb4_unicode_ci = input_title COLLATE utf8mb4_unicode_ci) THEN
         SELECT 'Invalid Entry' as error_message;
     ELSE
         WITH target_content AS (
@@ -233,7 +233,7 @@ BEGIN
                 release_year,
                 TRIM(SUBSTRING_INDEX(country, ',', 1)) as primary_country
             FROM netflix_titles
-            WHERE title = input_title
+            WHERE title COLLATE utf8mb4_unicode_ci = input_title COLLATE utf8mb4_unicode_ci
             LIMIT 1
         )
         SELECT
@@ -244,20 +244,19 @@ BEGIN
             nt.rating,
             -- Similarity score
             (
-                CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) = tc.primary_genre THEN 40 ELSE 0 END +
-                CASE WHEN nt.type = tc.type THEN 30 ELSE 0 END +
-                CASE WHEN nt.rating = tc.rating THEN 20 ELSE 0 END +
+                CASE WHEN TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = tc.primary_genre COLLATE utf8mb4_unicode_ci THEN 40 ELSE 0 END +
+                CASE WHEN nt.type COLLATE utf8mb4_unicode_ci = tc.type COLLATE utf8mb4_unicode_ci THEN 30 ELSE 0 END +
+                CASE WHEN nt.rating COLLATE utf8mb4_unicode_ci = tc.rating COLLATE utf8mb4_unicode_ci THEN 20 ELSE 0 END +
                 GREATEST(0, 10 - ABS(nt.release_year - tc.release_year))
             ) as similarity_score
         FROM netflix_titles nt
         CROSS JOIN target_content tc
-        WHERE nt.title != input_title
+        WHERE nt.title COLLATE utf8mb4_unicode_ci != input_title COLLATE utf8mb4_unicode_ci
         AND (
-            TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) = tc.primary_genre
-            OR nt.type = tc.type
-            OR nt.rating = tc.rating
+            TRIM(SUBSTRING_INDEX(nt.listed_in, ',', 1)) COLLATE utf8mb4_unicode_ci = tc.primary_genre COLLATE utf8mb4_unicode_ci
+            OR nt.type COLLATE utf8mb4_unicode_ci = tc.type COLLATE utf8mb4_unicode_ci
         )
-        ORDER BY similarity_score DESC, nt.release_year DESC
+        ORDER BY similarity_score DESC
         LIMIT 10;
     END IF;
 END //
